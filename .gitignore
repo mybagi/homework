@@ -1,0 +1,13 @@
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+*.py[cod]
+/lol.zip
+/Epoch99.pth
+/results/
+/plots/
+/cases/
+/demo/
+/downloads/
+*.part
+.DS_Store
