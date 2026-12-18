@@ -46,14 +46,14 @@ def clip(x):
     return np.floor(x.clip(0, 1)*255 + .5).astype('f') / 255
 
 def contrast(x):
-    # 对照只在亮度通道上做限制对比度自适应直方图均衡。
+    # Apply contrast-limited adaptive histogram equalization to luma only.
     y = Y(x)
     op = cv.createCLAHE(clipLimit=2., tileGridSize=(8, 8))
     new = op.apply(np.rint(y*255).astype('uint8')) / 255
     return clip(x + (new-y)[..., None])
 
 def adjust(x, target):
-    # 只用输入图与开发集的公共目标值估计指数。
+    # Estimate the exponent from the input and the shared development-set target.
     y = Y(x)
     g = np.log(target) / np.log(np.clip(y.mean(), 1e-6, .999999))
     g = float(np.clip(g, .15, 1))
@@ -65,7 +65,7 @@ def adjust(x, target):
 def dct_filter(u, tau):
     if tau == 0:
         return u.copy()
-    # 8×8 正交 DCT。四组半块错位网格分别处理后平均。
+    # Average four orthonormal 8 x 8 DCT grids offset by half a block.
     h, w = u.shape
     D = cv.dct(np.eye(8, dtype='f'), flags=cv.DCT_ROWS).T
     assert np.allclose(D[0], 1/np.sqrt(8))
@@ -89,7 +89,7 @@ def compose(u, gain, c, p):
 
 @torch.inference_mode()
 def zero(x, weights):
-    # 按 Zero-DCE 公开网络的通道连接和八轮曲线更新实现。
+    # Follow the published Zero-DCE skip connections and eight curve updates.
     def conv(i, a):
         key = f'e_conv{i}.'
         return F.conv2d(a, weights[key+'weight'],
@@ -131,7 +131,7 @@ def calibrate(z, dev):
         x = image(z, k)
         gt = image(z, k.replace('/low/', '/high/'))
         g, u, gain, c = adjust(x, target)
-        # 先选亮度层的阈值，未合成颜色也不做八位量化。
+        # Select the threshold on continuous luma before color synthesis or quantization.
         scores = [ssim(dct_filter(u, t), Y(gt)) for t in TAUS]
         rows.append([Path(k).stem, *scores])
     table('threshold.csv', 'id '+' '.join(map(str, TAUS)), rows)
@@ -152,7 +152,7 @@ def calibrate(z, dev):
 
 def metrics(y, gt):
     a, b = Y(y), Y(gt)
-    # 分开记录原始结果和使用参考均值的诊断结果。
+    # Keep direct scores separate from diagnostics that use the reference mean.
     q = float(b.mean()/max(a.mean(), 1e-8))
     scaled = clip(q*y)
     lab1, lab2 = rgb2lab(y), rgb2lab(gt)
@@ -172,7 +172,7 @@ def evaluate(z, test, settings, weights):
         images = [x, contrast(x), clip(x**.4), zero(x, weights),
                   clip(x+(u-Y(x))[..., None]),
                   compose(u, gain, c, power), compose(v, gain, c, power)]
-        # 所有预测生成后再访问测试参考图。
+        # Read the test reference only after all seven predictions are ready.
         gt = image(z, key.replace('/low/', '/high/'))
         assert x.shape == gt.shape
         for name, y in zip(METHODS, images):

@@ -1,37 +1,37 @@
-﻿表号,表题,数据来源,照片编号
-1,低照度图像数据集的配对方式与评价目标,对应文献,
-2,局部增强方法对亮度、噪声与色彩的处理,对应文献,
-3,光照估计与反射恢复所用的约束信息,对应文献,
-4,缺少对齐参考图时的训练依据与推理方式,对应文献,
-5,暗区信息的来源与融合方式,对应文献,
-6,扩散模型中约束生成结果的图像信息,对应文献,
-7,增强处理对不同夜间视觉任务的影响,对应文献,
-8,数据组织与参数使用范围,"results/development.csv, results/settings.csv",
-9,固定亮度软阈值后的色度增益比较,"results/threshold.csv, results/power.csv",
-10,669 号照片在各阶段的定量结果,results/detail.csv,669
-11,七组输出在相同测试图像上的直接评价,results/summary.csv,
-12,四幅照片在色度补偿前后的平均色差,results/detail.csv,
-13,不同输出与参考图的分区梯度误差,results/regions.csv,
-14,不同场景的平均明度偏差及整体偏移占比,results/regions.csv,
-15,逐一删除测试照片后的平均配对差范围,results/paired.csv,
-16,照片 1 的全图直接评价,results/detail.csv,1
-17,照片 22 的全图直接评价,results/detail.csv,22
-18,照片 23 的全图直接评价,results/detail.csv,23
-19,照片 55 的全图直接评价,results/detail.csv,55
-20,照片 79 的全图直接评价,results/detail.csv,79
-21,照片 111 的全图直接评价,results/detail.csv,111
-22,照片 146 的全图直接评价,results/detail.csv,146
-23,照片 179 的全图直接评价,results/detail.csv,179
-24,照片 493 的全图直接评价,results/detail.csv,493
-25,照片 547 的全图直接评价,results/detail.csv,547
-26,照片 665 的全图直接评价,results/detail.csv,665
-27,照片 669 的全图直接评价,results/detail.csv,669
-28,照片 748 的全图直接评价,results/detail.csv,748
-29,照片 778 的全图直接评价,results/detail.csv,778
-30,照片 780 的全图直接评价,results/detail.csv,780
-31,组合方案与 Zero-DCE 的逐图峰值信噪比（dB）,results/detail.csv,
-32,组合方案在测试集上的逐图诊断记录,results/detail.csv,
-33,评价目标与应当控制的条件,评价条件对照,
-34,七组输出及其比较目的,src/study.py,
-35,本地实验使用的软件和硬件,本地运行环境，软件依赖见 requirements.txt,
-36,实验包中的主要结果文件,"results/, plots/, cases/",
+﻿Table number,Table title,Data source,Image ID
+1,Pairing strategies and evaluation objectives in low-light image datasets,Cited studies,
+2,"How local enhancement methods handle brightness, noise, and color",Cited studies,
+3,Constraints on illumination estimation and reflectance recovery,Cited studies,
+4,Training signals and inference strategies without aligned reference images,Cited studies,
+5,Sources of information for dark regions and methods for combining them,Cited studies,
+6,Image cues that constrain diffusion model outputs,Cited studies,
+7,Effects of enhancement on nighttime vision tasks,Cited studies,
+8,Dataset splits and their roles in parameter selection,"results/development.csv, results/settings.csv",
+9,Comparison of chroma gains at a fixed luma soft threshold,"results/threshold.csv, results/power.csv",
+10,Quantitative results at each processing stage for image 669,results/detail.csv,669
+11,Direct scores for seven outputs on the same test images,results/summary.csv,
+12,Mean color differences before and after chroma correction in four images,results/detail.csv,
+13,Gradient magnitude errors relative to the reference by region and method,results/regions.csv,
+14,Mean luma bias and its share of the mean squared luma error across scenes,results/regions.csv,
+15,Range of mean paired differences when omitting one test image at a time,results/paired.csv,
+16,Direct scores for image 1 (full frame),results/detail.csv,1
+17,Direct scores for image 22 (full frame),results/detail.csv,22
+18,Direct scores for image 23 (full frame),results/detail.csv,23
+19,Direct scores for image 55 (full frame),results/detail.csv,55
+20,Direct scores for image 79 (full frame),results/detail.csv,79
+21,Direct scores for image 111 (full frame),results/detail.csv,111
+22,Direct scores for image 146 (full frame),results/detail.csv,146
+23,Direct scores for image 179 (full frame),results/detail.csv,179
+24,Direct scores for image 493 (full frame),results/detail.csv,493
+25,Direct scores for image 547 (full frame),results/detail.csv,547
+26,Direct scores for image 665 (full frame),results/detail.csv,665
+27,Direct scores for image 669 (full frame),results/detail.csv,669
+28,Direct scores for image 748 (full frame),results/detail.csv,748
+29,Direct scores for image 778 (full frame),results/detail.csv,778
+30,Direct scores for image 780 (full frame),results/detail.csv,780
+31,Per-image PSNR for the full method and Zero-DCE (dB),results/detail.csv,
+32,Per-image diagnostics for the full method on the test set,results/detail.csv,
+33,Evaluation objectives and conditions to hold fixed,Comparison of evaluation protocols,
+34,Seven outputs and the purpose of each comparison,src/study.py,
+35,Software and hardware used in the local experiments,Local runtime environment and dependencies listed in requirements.txt,
+36,Key result files in the experiment package,"results/, plots/, cases/",

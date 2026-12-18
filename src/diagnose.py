@@ -1,4 +1,4 @@
-"""从保存的结果生成论文中的配对汇总与空间诊断。"""
+"""Compute paired differences and regional gradient errors from saved predictions."""
 from .study import OUT, ROOT, Y, ZipFile, image, table, csv, cv, np
 
 

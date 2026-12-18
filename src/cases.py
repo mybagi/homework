@@ -1,12 +1,12 @@
-"""生成 LOL 测试集的场景对照图和局部亮度误差表。
+"""Compare individual LOL test scenes and quantify local luma errors.
 
-先运行 study.py。--root 指定包含 lol.zip 和 results 的目录，
---out 指定图片和 cases.csv 的输出目录。坐标从原图左上角的 (0, 0) 开始。
+Run python -m src.study first. Use --root for the directory containing lol.zip
+and results, and --out for the figures and cases.csv. Coordinates are measured
+in pixels from the top-left corner of each original image, starting at (0, 0).
 """
 
 import argparse
 import csv
-import os
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -15,63 +15,42 @@ import matplotlib as mpl
 import numpy as np
 
 mpl.use("Agg")
-from matplotlib import font_manager as fm
 from matplotlib import pyplot as plt
 from matplotlib.patches import Rectangle
 
 
-# 在实拍参考图上按可辨识物体固定位置，不根据方法的评分选择窗口。
-# 22 和 23 在相同位置观察织物纹路。所有窗口宽 150、高 100 像素。
+# Select recognizable objects in the reference images before examining scores.
+# Each crop covers 150 x 100 pixels. Scenes 22 and 23 share a textile detail.
 WINDOWS = {
-    1: (235, 78),     # 玻璃柜后的书脊
-    22: (128, 125),   # 织物褶皱和细线
+    1: (235, 78),     # Book spines behind glass
+    22: (128, 125),   # Fabric folds and fine lines
     23: (128, 125),
-    55: (308, 144),   # 包装图文
-    79: (400, 216),   # 金属碗与叠盘
-    111: (330, 186),  # 金属筒的孔洞
-    146: (346, 41),   # 交叠衣架
-    179: (182, 95),   # 彩线与流苏
-    493: (12, 37),    # 彩色织物花纹
-    547: (130, 194),  # 斜向文字
-    665: (99, 159),   # 仪表数字与格栅
-    669: (186, 64),   # 球瓶和上方图案
-    748: (342, 232),  # 泳池出发台
-    778: (245, 152),  # 看台座椅
-    780: (250, 111),  # 门窗和反光
+    55: (308, 144),   # Printed packaging
+    79: (400, 216),   # Metal bowls and stacked plates
+    111: (330, 186),  # Perforated metal cylinder
+    146: (346, 41),   # Overlapping hangers
+    179: (182, 95),   # Colored threads and tassels
+    493: (12, 37),    # Patterned fabric
+    547: (130, 194),  # Printed text at an angle
+    665: (99, 159),   # Display digits and grille
+    669: (186, 64),   # Bowling pins and graphics above them
+    748: (342, 232),  # Pool starting block
+    778: (245, 152),  # Stadium seats
+    780: (250, 111),  # Windows and reflections
 }
 WIDTH, HEIGHT = 150, 100
 PANELS = (
-    ("input", "低照度输入"), ("gamma", "固定伽马"), ("zero", "Zero-DCE"),
-    ("light", "仅调明度"), ("full", "完整方案"), ("ref", "实拍参考"),
-    ("color", "收缩前局部"), ("full", "收缩后局部"), ("ref", "实拍参考局部"),
+    ("input", "Low-light input"), ("gamma", "Fixed gamma"), ("zero", "Zero-DCE"),
+    ("light", "Luma only"), ("full", "Full method"), ("ref", "Reference"),
+    ("color", "Before shrinkage (4x)"), ("full", "After shrinkage (4x)"),
+    ("ref", "Reference (4x)"),
 )
-
-
-def fonts():
-    """优先使用微软雅黑，兼容 Colab 上安装的思源黑体和 Noto 字体。"""
-    names = {f.name for f in fm.fontManager.ttflist}
-    preferred = ("Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC",
-                 "Source Han Sans SC", "SimHei", "PingFang SC", "Noto Sans CJK JP")
-    cjk = next((name for name in preferred if name in names), None)
-    if cjk is None:
-        # 在已启动的笔记本内安装字体后，重新登记新发现的字体。
-        for path in fm.findSystemFonts():
-            if "noto" in path.lower() and "cjk" in path.lower():
-                fm.fontManager.addfont(path)
-        names = {f.name for f in fm.fontManager.ttflist}
-        cjk = next((name for name in preferred if name in names), None)
-    if not cjk:
-        raise RuntimeError("请先安装简体中文字体，如 Noto Sans CJK SC。")
-    latin = "Arial" if "Arial" in names else "Liberation Sans"
-    if latin not in names:
-        latin = "DejaVu Sans"
-    return [latin, cjk]
 
 
 def decode(data):
     bgr = cv.imdecode(data, cv.IMREAD_COLOR)
     if bgr is None or bgr.shape != (400, 600, 3):
-        raise ValueError("请使用未经缩放的 600×400 像素原始图像与预测。")
+        raise ValueError("Expected a full-resolution 600 x 400 RGB image.")
     return cv.cvtColor(bgr, cv.COLOR_BGR2RGB)
 
 
@@ -91,14 +70,14 @@ def luminance(rgb):
 
 
 def gradient(y):
-    # 在整幅图计算梯度再取窗口，避免在窗口边缘引入额外的反射填充。
+    # Estimate gradients before cropping to avoid padding at the crop boundary.
     dx = cv.Sobel(y * 255, cv.CV_32F, 1, 0, scale=.125)
     dy = cv.Sobel(y * 255, cv.CV_32F, 0, 1, scale=.125)
     return np.hypot(dx, dy)
 
 
 def errors(images, roi):
-    """按 0～255 灰度级计算均方根误差和梯度幅值的平均绝对误差。"""
+    """Return luma RMSE and mean absolute gradient-magnitude error on a 0-255 scale."""
     ref = luminance(images["ref"])
     g_ref = gradient(ref)
     rmse, grad = [], []
@@ -111,7 +90,7 @@ def errors(images, roi):
 
 
 def panel_figure(images, x, y, roi):
-    # 在 17 cm 通栏内保持所有面板等宽等高，底排按原像素放大四倍。
+    # Equal panel sizes yield fourfold magnification of the bottom-row crops.
     fig, grid = plt.subplots(3, 3, figsize=(17 / 2.54, 13.2 / 2.54), dpi=420)
     fig.subplots_adjust(left=.002, right=.998, bottom=.006, top=.953,
                         wspace=.038, hspace=.205)
@@ -120,10 +99,10 @@ def panel_figure(images, x, y, roi):
         ax.imshow(rgb if i < 6 else rgb[roi],
                   interpolation="bilinear" if i < 6 else "nearest")
         ax.set_axis_off()
-        ax.set_title(f"（{'一二三四五六七八九'[i]}）{label}",
+        ax.set_title(f"({'abcdefghi'[i]})  {label}",
                      pad=5, fontsize=8.8, fontweight="bold", color="black")
         if i < 6:
-            # 深色细底衬保证浅区和暗区都能看清同一窗口的边界。
+            # A black underlay keeps the yellow box legible on bright surfaces.
             for line, colour in ((1.05, "black"), (.60, "#FFE058")):
                 ax.add_patch(Rectangle((x-.5, y-.5), WIDTH, HEIGHT, fill=False,
                                        linewidth=line, edgecolor=colour))
@@ -136,10 +115,10 @@ def main():
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--out", type=Path, default=Path("cases"))
     parser.add_argument("--vector", action="store_true",
-                        help="同时输出保留矢量文字和标区框的 PDF、SVG 文件")
+                        help="Also export PDF and SVG with vector labels and crop boxes.")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    mpl.rcParams.update({"font.family": fonts(), "text.color": "black",
+    mpl.rcParams.update({"font.family": "DejaVu Sans", "text.color": "black",
                          "figure.facecolor": "white", "savefig.facecolor": "white",
                          "axes.titlecolor": "black", "pdf.fonttype": 42,
                          "svg.fonttype": "none"})
