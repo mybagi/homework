@@ -3,6 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile
 import csv
 import hashlib
+import os
 import numpy as np
 import cv2 as cv
 import torch
@@ -13,7 +14,8 @@ from skimage.metrics import structural_similarity
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'results'
 cv.setNumThreads(1)
-torch.set_num_threads(4)
+# Respect the available CPU count on small hosted runtimes.
+torch.set_num_threads(min(4, os.cpu_count() or 1))
 WEIGHT = ('a4395acb874f320375d9704997cef874'
           'eaaaaa26a1777ceb29a92b70f74c3612')
 ARCHIVE = ('262643ec149e7961dca4b957d04601c9'
@@ -126,6 +128,7 @@ def calibrate(z, dev):
         data.append([Path(k).stem, *a.shape, Y(a).mean(), Y(b).mean()])
     table('development.csv', 'id h w ch input ref', data)
     target = float(np.mean([v[-1] for v in data], dtype=np.float64))
+    print(f'Estimated target luma on {len(dev)} development pairs. Tuning on {len(dev[::10])} pairs.', flush=True)
     rows = []
     for k in dev[::10]:
         x = image(z, k)
@@ -161,10 +164,10 @@ def metrics(y, gt):
             np.abs(a.mean()-b.mean())*255, q,
             psnr(scaled, gt), ssim(Y(scaled), b)]
 
-def evaluate(z, test, settings, weights):
+def evaluate(z, test, settings, weights, *, show_scores=True):
     target, tau, power = settings
     rows = []
-    for key in test:
+    for index, key in enumerate(test, 1):
         no = Path(key).stem
         x = image(z, key)
         g, u, gain, c = adjust(x, target)
@@ -180,6 +183,7 @@ def evaluate(z, test, settings, weights):
             buf = cv.imencode('.png', np.rint(y[..., ::-1]*255)
                               .astype('uint8'))[1]
             buf.tofile(str(OUT / f'{no}_{name}.png'))
+        print(f'Evaluated {index}/{len(test)} pairs (image {no}).', flush=True)
     head = 'psnr ssim deltaE mean ref bias q scaledPSNR scaledSSIM'
     table('detail.csv', 'id method gamma '+head, rows)
     report = []
@@ -187,11 +191,13 @@ def evaluate(z, test, settings, weights):
         ar = [r[3:] for r in rows if r[1] == m]
         avg = np.asarray(ar).mean(axis=0)
         report.append([m, *avg])
-        print(m, *[round(float(n), 4) for n in avg])
+        if show_scores:
+            print(m, *[round(float(n), 4) for n in avg])
     table('summary.csv', 'method '+head, report)
 
 def main():
     OUT.mkdir(exist_ok=True)
+    print(f'CPU inference with {torch.get_num_threads()} PyTorch thread(s).', flush=True)
     for key, digest in [('lol.zip', ARCHIVE), ('Epoch99.pth', WEIGHT)]:
         with (ROOT / key).open('rb') as f:
             if hashlib.file_digest(f, 'sha256').hexdigest() != digest:

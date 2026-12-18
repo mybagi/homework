@@ -4,8 +4,7 @@ From the repository root run `python -m src.validate`. The stored inputs and
 results are read only. Temporary predictions are discarded on exit.
 """
 import csv
-from contextlib import redirect_stdout
-from io import BytesIO, StringIO
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -57,8 +56,9 @@ def check_inputs(archive, keys, settings, expected):
     with TemporaryDirectory() as tmp:
         dest = Path(tmp)
         # Keep the gray-reference scores local to this check.
-        with patch.object(study, "OUT", dest), redirect_stdout(StringIO()):
-            study.evaluate(view, keys, settings, weights)
+        print("Recomputing predictions with test references masked.", flush=True)
+        with patch.object(study, "OUT", dest):
+            study.evaluate(view, keys, settings, weights, show_scores=False)
         names = {f"{i}_{m}.png" for i, m in expected}
         if sorted(view.reads) != sorted(keys) or {f.name for f in dest.glob("*.png")} != names:
             raise AssertionError("Incomplete test inputs or predictions")
