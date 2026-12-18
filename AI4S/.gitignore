@@ -1,0 +1,14 @@
+output/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data/*.xlsx
+originals/
+.venv/
+.env
+*.blg
+*.aux
+*_output.ipynb
+*.log
+bibliography/render.json
+bibliography/references.bbl
