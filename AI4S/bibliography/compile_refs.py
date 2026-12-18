@@ -25,15 +25,14 @@ AUX = r"""\relax
 \bibdata{references}
 """
 # The custom style emits TeX blocks with explicit volume, issue and page groups.
-# Parsing the compiled output keeps names, order, title and DOI in sync with TeX.
+# Parsing the compiled output keeps names, citation order and titles in sync with TeX.
 BLOCK = re.compile(
     r"\\bibitem\{(?P<key>\w+)\} "
     r"\{(?P<authors>.*?)\}\.? "
     r"\\newblock \{\{(?P<title>.*?)\}\}\. "
     r"\\newblock \\textit\{(?P<journal>.*?)\}, "
     r"\{(?P<volume>[^}]+)\}(?:\(\{(?P<number>[^}]+)\}\))?:"
-    r"\{(?P<pages>[^}]+)\}, \{(?P<year>\d{4})\}\. "
-    r"\\newblock \\href\{(?P<url>[^}]+)\}\{doi:(?P<doi>[^}]+)\}\."
+    r"\{(?P<pages>[^}]+)\}, \{(?P<year>\d{4})\}\."
 )
 
 
@@ -71,19 +70,19 @@ def verify(rows):
     source_keys = re.findall(r"@article\{(\w+),", source)
     if len(rows) != 53 or [r["key"] for r in rows] != source_keys:
         raise ValueError("Unexpected entry count or order.")
-    if len({r["doi"].lower() for r in rows}) != len(rows):
-        raise ValueError("Duplicate DOI.")
+    if len(set(source_keys)) != len(rows):
+        raise ValueError("Duplicate citation key.")
+    if len({r["title"].casefold() for r in rows}) != len(rows):
+        raise ValueError("Duplicate article title.")
     if re.search(r"[\u4e00-\u9fff]|titlezh|�", source):
         raise ValueError("Non-English field or damaged UTF-8 text.")
-    for field in ("title", "year", "journal", "volume", "pages", "doi", "url"):
+    for field in ("title", "year", "journal", "volume", "pages"):
         values = re.findall(r"^  " + field + r" = \{(.+)\},?$", source, re.M)
         expected = [v.strip("{}").replace("--", "–") if field == "pages"
                     else v.strip("{}") for v in values]
         if [r[field] for r in rows] != expected:
             raise ValueError("Mismatch in compiled field " + field)
     for row in rows:
-        if row["url"] != "https://doi.org/" + row["doi"]:
-            raise ValueError("URL/DOI mismatch for " + row["key"])
         if re.search(r"[{}\\~�]", "".join(str(x) for x in row.values())):
             raise ValueError("Unexpected TeX markup in " + row["key"])
 

@@ -1,7 +1,7 @@
 % Ordered journal references. The names in the database remain unabridged.
 % For the two group bylines, the full member lists are bibliographic metadata.
 ENTRY
-  { author title journal volume number pages year doi url }
+  { author title journal volume number pages year }
   {}
   {}
 
@@ -13,8 +13,7 @@ FUNCTION {or} { { pop$ #1 } 'skip$ if$ }
 FUNCTION {init} { #0 'count := }
 FUNCTION {advance} { count #1 + 'count := }
 FUNCTION {start}
-{ "\providecommand{\href}[2]{#2}" write$ newline$
-  "\begin{thebibliography}{" count int.to.str$ * "}" * write$ newline$
+{ "\begin{thebibliography}{" count int.to.str$ * "}" * write$ newline$
 }
 FUNCTION {finish}
 { "\end{thebibliography}" write$ newline$ }
@@ -64,7 +63,6 @@ FUNCTION {article}
   number empty$ 'skip$ { "({" number * "})" * write$ } if$
   ":{" pages * "}, " * write$
   "{" year * "}." * write$ newline$
-  "\newblock \href{" url * "}{doi:" * doi * "}." * write$ newline$
 }
 READ
 EXECUTE {init}
