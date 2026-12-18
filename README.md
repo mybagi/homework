@@ -23,6 +23,8 @@ homework/
 ├── assets/
 │   ├── example/           # 三对 LOL 示例
 │   ├── fig1.png
+│   ├── figures.csv        # 图号与运行后文件的对应关系
+│   ├── tables.csv         # 表号与数据源的对应关系
 │   ├── settings.csv       # 开发集确定的参数
 │   └── summary.csv        # 原始实验汇总，供复算核对
 ├── notebooks/
@@ -34,7 +36,8 @@ homework/
     ├── diagnose.py        # 分区梯度、逐图差值与敏感性
     ├── plots.py           # 20 张方法与汇总图
     ├── cases.py           # 15 组场景对照和局部误差
-    └── check.py           # 汇总值和测试编号核对
+    ├── check.py           # 汇总值和测试编号核对
+    └── validate.py        # 屏蔽参考图与独立数值复核
 ```
 
 ## 本地运行
@@ -62,6 +65,12 @@ python -m src.cases --root . --out cases
 ```
 
 若自动下载不可用，可从下方来源手动下载原始文件到仓库根目录，分别命名为 `lol.zip` 和 `Epoch99.pth`，再次运行准备步骤。无需解压 LOL。程序会检查两个文件的 SHA-256。绘制中文图需要微软雅黑或 Noto Sans CJK 字体。
+
+[图号索引](assets/figures.csv) 列出 35 幅图的生成模块和输出文件。[表格索引](assets/tables.csv) 标注 36 张表的来源。例如图 25 是仪器面板，对应 `cases/case_665.png`。表 26 的全图分数可在 `results/detail.csv` 中查找编号 665，局部误差则在 `cases/cases.csv` 中。
+
+### 独立核验
+
+运行完整评测后执行 `python -m src.validate`。程序将读取测试参考图的操作替换为常量图，复算并逐字节比较 105 份预测文件。随后从磁盘重新读图，独立核算直接和参考均值校正后的 PSNR、明度 SSIM 及直接输出的 CIEDE2000 色差，最后用 SciPy 双精度余弦变换复算四组错位网格。验证过程用临时目录保存复算图，不改写实验输出。
 
 ## 对照设计
 

@@ -1,0 +1,36 @@
+﻿图号,图题,生成模块,运行后的文件,窗口数据
+1,不同场景中相同增强流程的输出与参考图,src.plots,plots/F1.png,
+2,两项研究在 LOL 测试集上的直接评分与参考均值校正结果,src.plots,plots/F2.png,
+3,开发集与测试集配对图像的平均明度,src.plots,plots/F8.png,
+4,开发子集上软阈值与色度增益指数的扫描结果,src.plots,plots/F10.png,
+5,669 号照片的明度处理与彩色合成步骤,src.plots,plots/F11.png,
+6,柜内物品与保龄球道的增强结果,src.plots,plots/F12.png,
+7,色度补偿在泳池与室内仪器场景中的不同表现,src.plots,plots/F13.png,
+8,固定颜色处理后余弦收缩带来的逐图结构相似性变化,src.plots,plots/F14.png,
+9,书页、流苏和看台座椅的局部细节比较,src.plots,plots/F15.png,
+10,余弦收缩前后两类区域的梯度幅值误差,src.plots,plots/F16.png,
+11,组合方案与 Zero-DCE 的逐图峰值信噪比差,src.plots,plots/F17.png,
+12,测试照片的输出亮度与参考亮度关系,src.plots,plots/F18.png,
+13,同一批输出在两种亮度协议下的峰值信噪比,src.plots,plots/F19.png,
+14,不同参考亮度下学习曲线与组合方案的实际外观,src.plots,plots/F20.png,
+15,玻璃书柜内的书脊与柜门上的线描,src.cases,cases/case_1.png,cases/cases.csv
+16,收纳格里的深色织物与浅色墙面,src.cases,cases/case_22.png,cases/cases.csv
+17,相似构图下更暗的衣物褶皱,src.cases,cases/case_23.png,cases/cases.csv
+18,深柜里的包装盒与竖排标签,src.cases,cases/case_55.png,cases/cases.csv
+19,白色碗柜的曝光与金属反光,src.cases,cases/case_79.png,cases/cases.csv
+20,窗边金属筒的孔列与墙面颗粒,src.cases,cases/case_111.png,cases/cases.csv
+21,衣柜中红蓝衣物与交叠的细衣架,src.cases,cases/case_146.png,cases/cases.csv
+22,彩色流苏的暗调与丝线纹理,src.cases,cases/case_179.png,cases/cases.csv
+23,静物色卡上的浅色块与暗部残差,src.cases,cases/case_493.png,cases/cases.csv
+24,翻开的书页与小字号笔画,src.cases,cases/case_547.png,cases/cases.csv
+25,仪器面板上的数字与偏绿的座椅,src.cases,cases/case_665.png,cases/cases.csv
+26,保龄球道的长边缘与彩色倒影,src.cases,cases/case_669.png,cases/cases.csv
+27,泳池计时牌与水中的红色倒影,src.cases,cases/case_748.png,cases/cases.csv
+28,体育馆看台的色带与座椅间隙,src.cases,cases/case_778.png,cases/cases.csv
+29,场馆蓝色地面的亮度与层次,src.cases,cases/case_780.png,cases/cases.csv
+30,不同幂指数下归一化明度的输入输出关系,src.plots,plots/F3.png,
+31,余弦基与软阈值函数,src.plots,plots/F4.png,
+32,提亮后颜色残差对物体外观的影响,src.plots,plots/F5.png,
+33,固定系数下的单次曲线与迭代效果,src.plots,plots/F6.png,
+34,组合增强方案中的明度与色度处理流程,src.plots,plots/F7.png,
+35,测试集中三组具有不同局部结构的实拍曝光对,src.plots,plots/F9.png,
