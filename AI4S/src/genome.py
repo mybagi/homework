@@ -10,23 +10,18 @@ from matplotlib import colors
 import numpy as np
 from PIL import Image
 
-if __package__:
-    from .structures import fonts
-else:
-    from structures import fonts
-
 ROOT = Path(__file__).resolve().parents[1]
 BLUE, TEAL, ORANGE, PURPLE, GRAY = "#17639A", "#008577", "#CB5D2A", "#705AA3", "#93A6B6"
 SHORT = {
-    "Enformer, hidden states": "Enformer 隐层",
-    "Enformer, output tracks": "Enformer 输出",
-    "Sei, hidden states": "Sei 隐层",
-    "Sei, output tracks": "Sei 输出",
-    "Caduceus-Ph, long sequence": "Caduceus 长序列",
-    "HyenaDNA-450K, long sequence": "Hyena 长序列",
+    "Enformer, hidden states": "Enformer hidden",
+    "Enformer, output tracks": "Enformer output",
+    "Sei, hidden states": "Sei hidden",
+    "Sei, output tracks": "Sei output",
+    "Caduceus-Ph, long sequence": "Caduceus-Ph (long)",
+    "HyenaDNA-450K, long sequence": "HyenaDNA (long)",
 }
-HIGHLIGHTS = {"NT-v2": ORANGE, "Enformer 隐层": BLUE,
-              "Caduceus-Ph": PURPLE, "Sei 隐层": TEAL}
+HIGHLIGHTS = {"NT-v2": ORANGE, "Enformer hidden": BLUE,
+              "Caduceus-Ph": PURPLE, "Sei hidden": TEAL}
 
 
 def read_data(path):
@@ -48,21 +43,21 @@ def draw(source, out):
     order = (-values).argsort(axis=0)
     ranks = order.argsort(axis=0) + 1
     assert tuple(ranks[names.index("NT-v2"), :2]) == (1, 8)
-    assert tuple(ranks[names.index("Enformer 隐层"), :2]) == (3, 1)
+    assert tuple(ranks[names.index("Enformer hidden"), :2]) == (3, 1)
     mpl.rcParams.update({
-        "font.family": "sans-serif", "font.size": 8.0, "axes.labelsize": 8.1,
+        "font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans"],
+        "font.size": 8.0, "axes.labelsize": 8.1,
         "axes.spines.top": False, "axes.spines.right": False,
         "text.color": "black", "axes.labelcolor": "black", "xtick.color": "black",
         "ytick.color": "black", "axes.linewidth": .65, "xtick.major.size": 2.5,
         "xtick.major.width": .65, "xtick.major.pad": 2.6, "ytick.major.pad": 3,
         "svg.fonttype": "none", "pdf.fonttype": 42, "figure.facecolor": "white",
     })
-    mpl.rcParams["font.family"] = fonts()
     fig, axs = plt.subplots(2, 2, figsize=(6.08, 4.88))
-    fig.subplots_adjust(left=.165, right=.987, top=.894, bottom=.103,
-                        wspace=.55, hspace=.585)
-    titles = ["致病变异与常见变异", "表达关联变异与匹配对照",
-              "两项任务间的名次变化", "四类调控位点的区分能力"]
+    fig.subplots_adjust(left=.193, right=.984, top=.894, bottom=.103,
+                        wspace=.715, hspace=.585)
+    titles = ["Pathogenic vs. common variants", "eQTLs vs. matched controls",
+              "Rank among 11 configurations", "AUROC by QTL type"]
     for i, label in enumerate(titles):
         x, y = .010 + .504*(i%2), .960 - .489*(i//2)
         fig.text(x,y,"abcd"[i],size=11,weight="bold",va="center")
@@ -72,7 +67,7 @@ def draw(source, out):
         ax.set(xlim=(.5,.883), ylim=(10.7,-.65), xticks=[.5,.6,.7,.8],
                yticks=range(len(ids)), yticklabels=[names[k] for k in ids])
         ax.tick_params(axis="y",length=0,labelsize=7.5)
-        ax.set_xlabel("曲线下面积",labelpad=2.6)
+        ax.set_xlabel("Area under the ROC curve",labelpad=2.6)
         ax.spines.left.set_visible(False)
         for y,k in enumerate(ids):
             x = values[k,col]
@@ -83,7 +78,7 @@ def draw(source, out):
                     weight="bold" if y == 0 else "normal")
     c,d = axs[1]
     c.set(xlim=(-.06,1.16),ylim=(8.55,.45),xticks=[0,1],
-          xticklabels=["致病变异","表达关联"],yticks=[])
+          xticklabels=["Pathogenicity","eQTL"],yticks=[])
     c.spines[:].set_visible(False)
     c.tick_params(axis="both",length=0,pad=5)
     for name, color in HIGHLIGHTS.items():

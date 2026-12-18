@@ -3,18 +3,15 @@
 Source data: https://doi.org/10.1038/s41592-022-01480-9, Fig. 2c and 2e.
 Usage: python src/spatial.py --source data/sp2.xlsx --out output/figures
 Python dependencies: matplotlib, numpy, scipy, openpyxl, Pillow.
-A CJK sans-serif font must be installed. The alignment auditor is optional.
+Uses Matplotlib's bundled DejaVu Sans. The alignment auditor is optional.
 """
 from pathlib import Path
 import argparse
 import json
-import os
-
 
 import matplotlib as mpl
 mpl.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib import font_manager
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 from matplotlib.text import Text
@@ -31,19 +28,15 @@ except ImportError:
 ROOT = Path(__file__).resolve().parents[1] if "__file__" in globals() else Path.cwd()
 BLUE, TEAL, ORANGE, PURPLE = "#17639A", "#008577", "#CB5D2A", "#705AA3"
 NEUTRAL, GUIDE, MISSING = "#8A9CAB", "#DEE4E7", "#D4DCE0"
-METRICS = ["相关系数", "结构相似度", "均方根误差", "分布差异"]
+METRICS = ["PCC", "SSIM", "RMSE", "JS"]
 # All figure panels report descriptive summaries of published observations.
 # No independence between genes is assumed, and no hypothesis test is applied.
 
 
 def style():
-    if __package__:
-        from .structures import fonts
-    else:
-        from structures import fonts
-    latin, zh = fonts()
     mpl.rcParams.update({
-        "font.family": [latin, zh], "font.size": 8, "pdf.fonttype": 42,
+        "font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans"],
+        "font.size": 8, "pdf.fonttype": 42,
         "svg.fonttype": "none", "svg.hashsalt": "spatial-2022", "axes.linewidth": 0.65,
         "axes.spines.right": False, "axes.spines.top": False, "axes.labelsize": 8.2,
         "axes.labelpad": 3.1, "axes.edgecolor": "#26343B", "legend.frameon": False,
@@ -146,8 +139,8 @@ def export(fig, output, stem):
 
 def plot_space(names, obs, out):
     """Figure 5: aggregate correlation, ranking breadth, and gene-specific disagreement."""
-    fig, (a, b, c, d) = base(["八种方法的空间相关性分布", "各方法在逐基因排名中的表现",
-                               "同一基因的两种空间预测", "不同评价指标下的领先基因数"])
+    fig, (a, b, c, d) = base(["Spatial correlation by method", "Method ranks across genes",
+                               "Paired predictions by gene", "Better predictions by metric"])
     pcc = obs[:, :, 0]
     valid = np.isfinite(pcc).all(axis=1)
     assert valid.sum() == 997 and np.all(np.isfinite(obs[:, :2, :]))
@@ -158,8 +151,8 @@ def plot_space(names, obs, out):
     assert first.sum() == valid.sum() and three.sum() == 3 * valid.sum()
     # Density widths are normalized separately. Quartile lines show spread, not confidence.
     rows(a, names)
-    a.set(xlim=(-0.40, 1.0), xticks=[-0.3, 0, 0.3, 0.6, 0.9], xlabel="空间相关系数")
-    subtitle(a, "白点为中位数，粗线为四分位区间")
+    a.set(xlim=(-0.40, 1.0), xticks=[-0.3, 0, 0.3, 0.6, 0.9], xlabel="Pearson correlation (PCC)")
+    subtitle(a, "Medians (dots) and IQRs (bars)")
     for i, values in enumerate(pcc.T):
         x = values[np.isfinite(values)]
         xx = np.linspace(x.min(), x.max(), 250)
@@ -173,8 +166,8 @@ def plot_space(names, obs, out):
         a.plot(med, i, "o", ms=3.4, mfc="white", mec="#192832", mew=0.50)
     rows(b, names)
     grid(b)
-    b.set(xlim=(-3, 100), xticks=range(0, 101, 20), xlabel="占共同受评的 997 个基因的比例（%）")
-    legend(b, [("o", PURPLE, "排名第一"), ("D", ORANGE, "进入前三")])
+    b.set(xlim=(-3, 100), xticks=range(0, 101, 20), xlabel="Percentage of 997 genes")
+    legend(b, [("o", PURPLE, "Ranked first"), ("D", ORANGE, "In top three")])
     low, high = 100 * first / valid.sum(), 100 * three / valid.sum()
     for i, (l, h) in enumerate(zip(low, high)):
         b.plot([l, h], [i + .149, i - .149], color=NEUTRAL, linewidth=.95)
@@ -183,9 +176,9 @@ def plot_space(names, obs, out):
     x, y = pcc[:, 1], pcc[:, 0]
     diff = y - x
     c.set(xlim=(-0.13, 1.0), ylim=(-0.13, 1.0), xticks=np.arange(0, 1.01, .2),
-          yticks=np.arange(0, 1.01, .2), xlabel="gimVI 相关系数", ylabel="Tangram 相关系数")
-    legend(c, [("o", BLUE, f"Tangram 较高（{(diff > 0).sum()}）"),
-               ("o", TEAL, f"gimVI 较高（{(diff < 0).sum()}）")], space=.8)
+          yticks=np.arange(0, 1.01, .2), xlabel="gimVI PCC", ylabel="Tangram PCC")
+    legend(c, [("o", BLUE, f"Tangram higher ({(diff > 0).sum()})"),
+               ("o", TEAL, f"gimVI higher ({(diff < 0).sum()})")], space=.8)
     c.plot([-.13, 1.0], [-.13, 1.0], color="#343C44", linestyle=(0, (3, 2)), lw=0.8)
     c.scatter(x, y, c=np.where(diff > 0, BLUE, TEAL), s=4.7, linewidth=0, alpha=.52)
     # PCC/SSIM: high values better. RMSE/JS: low values better.
@@ -201,7 +194,7 @@ def plot_space(names, obs, out):
             d.plot([start, start+size], [i-.35, i-.35], color=col, lw=1.35,
                    solid_capstyle="butt")
             d.text(start+size/2, i, str(size), ha="center", va="center", fontsize=8.3)
-    d.set(xlim=(0, 1000), xticks=range(0, 1001, 250), xlabel="基因数")
+    d.set(xlim=(0, 1000), xticks=range(0, 1001, 250), xlabel="Number of genes")
     export(fig, out, "space")
     return {"methods": names, "PCC_n": np.isfinite(pcc).sum(axis=0).tolist(),
             "PCC_median": np.nanmedian(pcc, axis=0).tolist(),
@@ -212,17 +205,17 @@ def plot_space(names, obs, out):
 
 def plot_paired(obs, ranks, out):
     """Figure 6: sensitivity to margin, observation unit and metric choice."""
-    fig, (a, b, c, d) = base(["相关系数差值的累积分布", "领先基因数随差值阈值的变化",
-                               "各数据集内排名较高的方法", "两项指标的排名一致性"])
+    fig, (a, b, c, d) = base(["Distribution of PCC differences", "Sensitivity to the threshold",
+                               "Higher-ranked method by dataset", "Agreement between metrics"])
     delta = obs[:, 0, 0] - obs[:, 1, 0]
     ordered = np.sort(delta)
     assert np.all(np.isfinite(delta)) and len(delta) == 1000
     y = np.arange(1, len(delta)+1) / len(delta) * 100
     margin = .05
     middle = int((abs(delta) <= margin).sum())
-    subtitle(a, f"阴影内有 {middle} 个基因，绝对差值不超过 0.05")
+    subtitle(a, f"{middle} genes within ±{margin:.2f} (shaded)")
     a.set(xlim=(-.42, .85), ylim=(-1.5, 104), xticks=[-.4, -.2, 0, .2, .4, .6, .8],
-          yticks=range(0, 101, 20), xlabel="相关系数差值（Tangram − gimVI）", ylabel="累计基因比例（%）")
+          yticks=range(0, 101, 20), xlabel="PCC difference (Tangram − gimVI)", ylabel="Cumulative share of genes (%)")
     a.axvspan(-margin, margin, color="#D8EAE8", zorder=-3)
     x = np.r_[-.42, ordered, .85]
     a.step(x, np.r_[0, y, 100], where="post", color=BLUE, lw=1.45)
@@ -238,7 +231,7 @@ def plot_paired(obs, ranks, out):
     count_b = (delta[:, None] < -thresh).sum(axis=0)
     legend(b, [("o", BLUE, "Tangram"), ("D", TEAL, "gimVI")])
     b.set(xlim=(-.004,.205), ylim=(0,630), xticks=[0,.05,.10,.15,.20],
-          yticks=range(0,601,150), xlabel="相关系数差值阈值", ylabel="超过阈值的基因数")
+          yticks=range(0,601,150), xlabel="PCC difference threshold", ylabel="Genes above threshold")
     grid(b, "y")
     b.axvline(margin, color="#54626C", ls=(0, (3, 2)), lw=.65)
     for count, col, mark, offset, align in [(count_a, BLUE, "o", (10, 11), "left"),
@@ -251,9 +244,9 @@ def plot_paired(obs, ranks, out):
                    arrowprops=dict(arrowstyle="-", lw=.65, color=col))
     rows(c, METRICS)
     c.spines[:].set_visible(False)
-    c.set(xticks=[1,10,20,30,40,45], xlim=(.5,45.5), xlabel="原研究数据集编号")
+    c.set(xticks=[1,10,20,30,40,45], xlim=(.5,45.5), xlabel="Dataset ID in the source study")
     c.tick_params(length=0, pad=3)
-    legend(c, [("s", BLUE, "Tangram"), ("s", TEAL, "gimVI"), ("s", MISSING, "缺失")], space=.8)
+    legend(c, [("s", BLUE, "Tangram"), ("s", TEAL, "gimVI"), ("s", MISSING, "Missing")], space=.8)
     for (i,j), value in np.ndenumerate(ranks):
         color = BLUE if value > 0 else TEAL if value < 0 else MISSING
         c.add_patch(Rectangle((i+1-.454,j-.387), .908, .774, fc=color, ec="none"))
@@ -265,9 +258,9 @@ def plot_paired(obs, ranks, out):
     match = np.zeros((2,2), dtype=int)
     for corr, sim in ranks[ok, :2]:
         match[int(corr < 0), int(sim < 0)] += 1
-    subtitle(d, f"两项指标均可比较的 {ok.sum()} 组数据")
+    subtitle(d, f"{ok.sum()} datasets with both metrics")
     d.set(xticks=[0,1], yticks=[0,1], xticklabels=keys, yticklabels=keys, xlim=(-.5,1.5),
-          ylim=(1.5,-.5), xlabel="结构相似度较优者", ylabel="相关系数较优者")
+          ylim=(1.5,-.5), xlabel="Higher SSIM rank", ylabel="Higher PCC rank")
     d.spines[:].set_visible(False)
     d.tick_params(length=0,pad=3.4)
     for (i, j), num in np.ndenumerate(match):

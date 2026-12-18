@@ -5,14 +5,13 @@ summary statistics. Source DOIs are recorded beside the numerical inputs.
 """
 
 import argparse
-import os
 from pathlib import Path
 
 import matplotlib as mpl
 
 mpl.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib import colors as mcol, font_manager
+from matplotlib import colors as mcol
 from matplotlib.lines import Line2D
 from matplotlib.text import Text
 import numpy as np
@@ -26,42 +25,11 @@ W, H = 6.08 * 72, 4.8 * 72
 PH = 113.0
 
 
-def fonts():
-    available = {entry.name for entry in font_manager.fontManager.ttflist}
-    latin = next(
-        (f for f in ("Arial", "Liberation Sans", "Arimo") if f in available),
-        "DejaVu Sans",
-    )
-    if filename := os.environ.get("CJK_FONT", str(ROOT / "assets" / "FigureSans.ttf")):
-        font = Path(filename).expanduser()
-        if not font.is_file():
-            raise FileNotFoundError(f"CJK_FONT does not point to a font file: {font}")
-        font_manager.fontManager.addfont(str(font))
-        cjk = font_manager.FontProperties(fname=str(font)).get_name()
-    else:
-        candidates = (
-            "Microsoft YaHei",
-            "Noto Sans CJK SC",
-            "Noto Sans SC",
-            "Source Han Sans SC",
-            "PingFang SC",
-            "WenQuanYi Zen Hei",
-            "SimHei",
-            "Noto Sans CJK JP",
-        )
-        cjk = next((f for f in candidates if f in available), None)
-        if cjk is None:
-            raise RuntimeError(
-                "Install a Chinese font or set CJK_FONT to a Noto Sans CJK SC font file."
-            )
-    print(f"Fonts: {latin}, {cjk}")
-    return [latin, cjk]
-
-
 def configure():
     mpl.rcParams.update(
         {
-            "font.family": fonts(),
+            "font.family": "sans-serif",
+            "font.sans-serif": ["DejaVu Sans"],
             "font.size": 8.0,
             "pdf.fonttype": 42,
             "svg.fonttype": "none",
@@ -117,7 +85,6 @@ def canvas(titles, PW):
             PH + 16.2,
             chr(97 + ix),
             fs=11,
-            fontfamily=mpl.rcParams["font.family"][0],
             weight="bold",
         )
         at(ax, -25, PH + 15.7, t, fs=9, weight="bold")
@@ -194,10 +161,10 @@ def cam(pdb, ribbon, out):
     assert pair.size == 10296 and np.isfinite(pair).all()
     fig, axes = canvas(
         [
-            "钙调蛋白的晶体构象",
-            "残基间的距离矩阵",
-            "末端区域内与区域间的距离",
-            "序列间隔与空间距离",
+            "Calmodulin crystal structure",
+            "Pairwise Cα distances",
+            "Distances within and across lobes",
+            "Sequence and spatial separation",
         ],
         PW,
     )
@@ -221,13 +188,13 @@ def cam(pdb, ribbon, out):
     imax.axis("off")
     for z, (col, lab) in enumerate(
         [
-            (BLUE, "氨基端  4–64"),
-            ("#8797AC", "中央螺旋  65–92"),
-            (TEAL, "羧基端  93–147"),
-            ("#ED9000", "结合的钙离子"),
+            (BLUE, "N-lobe (4–64)"),
+            ("#8797AC", "Central helix (65–92)"),
+            (TEAL, "C-lobe (93–147)"),
+            ("#ED9000", "Bound calcium"),
         ]
     ):
-        swatch(a, -21 + 90 * (z % 2), 10 - 15 * (z // 2), col, lab)
+        swatch(a, -27 + 88 * (z % 2), 10 - 15 * (z // 2), col, lab)
     b.axis("off")
     # Square matrix in the panel, with a separate vertical legend; no rescaling of measured distances.
     mat = b.inset_axes([10 / PW, 0, PH / PW, 1])
@@ -258,8 +225,8 @@ def cam(pdb, ribbon, out):
     mat.set(
         xticks=[4, 35, 65, 92, 120, 147],
         yticks=[4, 35, 65, 92, 120, 147],
-        xlabel="残基编号",
-        ylabel="残基编号",
+        xlabel="Residue number",
+        ylabel="Residue number",
     )
     mat.tick_params(labelsize=7.55)
     cbax = b.inset_axes([137 / PW, 0, 6.5 / PW, 1])
@@ -285,11 +252,11 @@ def cam(pdb, ribbon, out):
         xlim=[0, 66],
         ylim=[2.49, -0.74],
         yticks=[0, 1, 2],
-        yticklabels=["氨基端内", "羧基端内", "两端之间"],
+        yticklabels=["N-lobe", "C-lobe", "Cross-lobe"],
         xticks=[0, 15, 30, 45, 60],
-        xlabel="空间距离（Å）",
+        xlabel="Cα distance (Å)",
     )
-    c.tick_params(axis="y", length=0, pad=5)
+    c.tick_params(axis="y", length=0, pad=3, labelsize=7.55)
     c.spines["left"].set_visible(False)
     # All pairs, including the central helix. 3 residue indices x 2 A per bin, with log count color scale.
     hist, xe, ye = np.histogram2d(
@@ -312,21 +279,21 @@ def cam(pdb, ribbon, out):
         ylim=[0, 66],
         xticks=[0, 35, 70, 105, 140],
         yticks=[0, 15, 30, 45, 60],
-        xlabel="残基编号之差",
-        ylabel="空间距离（Å）",
+        xlabel="Sequence separation (residues)",
+        ylabel="Cα distance (Å)",
     )
     cbax2 = d.inset_axes([145 / PW, 0, 5 / PW, 1])
     cb2 = fig.colorbar(hm2, cax=cbax2, ticks=[1, 5, 20, 100, 200], format="%d")
     cb2.outline.set_visible(False)
     cbax2.minorticks_off()
     cbax2.tick_params(labelsize=7.5)
-    at(d, 157, -14, "频数", ha="center", fs=7.6)
+    at(d, 155, -14, "Pairs", ha="center", fs=7.6)
     print(
-        "1CLL median distances (N, C, cross), A:",
+        "1CLL median distances in angstroms (N-lobe, C-lobe, across lobes):",
         np.round([np.median(v) for v in groups], 1),
     )
     print(
-        "1CLL by gap 40: n, min and max",
+        "1CLL pairs 40 residues apart (n, minimum and maximum in angstroms):",
         int(np.sum(j - i == 40)),
         pair[j - i == 40].min(),
         pair[j - i == 40].max(),
@@ -338,17 +305,17 @@ def conf(out):
     PW = 151.0
     fig, axes = canvas(
         [
-            "盲测中的结构域主链偏差",
-            "两组样本的局部置信度构成",
-            "不同置信度下的坐标偏差",
-            "偏差超过 2 Å 的残基比例",
+            "Backbone error in CASP14",
+            "Residues by pLDDT range",
+            "Local error by confidence",
+            "Residues with errors above 2 Å",
         ],
         PW,
     )
     a, b, c, d = axes
     # Jumper et al., doi:10.1038/s41586-021-03819-2, Fig. 1a, 87 CASP14 domains; 95% bootstrap CI (10000 resamples) for the median.
     for y, (label, m, lo, hi, col) in enumerate(
-        [("AlphaFold2", 0.96, 0.85, 1.16, BLUE), ("次优方法", 2.8, 2.7, 4.0, VIOLET)]
+        [("AlphaFold2", 0.96, 0.85, 1.16, BLUE), ("Runner-up", 2.8, 2.7, 4.0, VIOLET)]
     ):
         a.hlines(y, lo, hi, color=col, lw=1.25)
         a.vlines([lo, hi], y - 0.075, y + 0.075, lw=0.9, color=col)
@@ -359,11 +326,10 @@ def conf(out):
         ylim=[1.43, -0.58],
         xticks=[0, 1, 2, 3, 4],
         yticks=[0, 1],
-        yticklabels=["AlphaFold2", "次优方法"],
-        xlabel="均方根偏差中位数（Å）",
+        yticklabels=["AlphaFold2", "Runner-up"],
+        xlabel="Median Cα RMSD (Å)",
     )
-    name_pad = 1.8 if mpl.rcParams["font.family"][0] == "DejaVu Sans" else 4.0
-    a.tick_params(axis="y", length=0, pad=name_pad, labelsize=7.5)
+    a.tick_params(axis="y", length=0, pad=1.8, labelsize=7.5)
     a.spines["left"].set_visible(False)
     # Rounded percentages from Tunyasuvunakool et al., doi:10.1038/s41586-021-03828-1,
     # and Terwilliger et al., doi:10.1038/s41592-023-02087-4.
@@ -393,16 +359,16 @@ def conf(out):
         ylim=[1.49, -0.94],
         xticks=[0, 25, 50, 75, 100],
         yticks=[0, 1],
-        yticklabels=["人类蛋白质组", "晶体结构样本"],
-        xlabel="各组残基占比（%）",
+        yticklabels=["Human\nproteome", "Crystal\nstructures"],
+        xlabel="Residues (%)",
     )
     b.tick_params(axis="y", length=0, pad=4, labelsize=7.6)
     b.spines["left"].set_visible(False)
     # Terwilliger et al., Table 1, all values describe residue groups, not full models.
     for idx, (ax, vals, ticks, xmax, xlab) in enumerate(
         [
-            (c, [0.6, 1.1, 1.5, 3.5], [0, 1, 2, 3, 4], 4.3, "坐标偏差中位数（Å）"),
-            (d, [10, 22, 33, 77], [0, 20, 40, 60, 80], 93, "组内残基占比（%）"),
+            (c, [0.6, 1.1, 1.5, 3.5], [0, 1, 2, 3, 4], 4.3, "Median Cα error (Å)"),
+            (d, [10, 22, 33, 77], [0, 20, 40, 60, 80], 93, "Residues in each group (%)"),
         ]
     ):
         ax.set(
@@ -412,7 +378,7 @@ def conf(out):
             yticklabels=["> 90", "80–90", "70–80", "< 70"],
             xticks=ticks,
             xlabel=xlab,
-            ylabel="局部置信度",
+            ylabel="pLDDT",
         )
         ax.tick_params(axis="y", length=0, pad=4)
         ax.spines["left"].set_visible(False)

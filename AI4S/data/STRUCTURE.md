@@ -1,62 +1,50 @@
-# 蛋白质结构图的复现
+# Reproduce the protein structure figures
 
-默认命令使用项目自带的坐标与透明背景结构图，离线生成图 1 和图 2。脚本以自身位置确定项目根目录，以下命令均从项目根目录运行。
+Run the following commands from `AI4S/`. The script resolves its default paths relative to its own location. With the dependencies installed, it can build Figures 1 and 2 offline from the included coordinates, transparent ribbon image and published statistics.
 
-## 运行
+## Build and export
 
-已在 Python 3.11 下测试。绘图依赖 NumPy、SciPy、Matplotlib 和 Pillow。
+The plotting script uses NumPy, SciPy, Matplotlib and Pillow and was tested with Python 3.11.
 
 ```bash
 python -m pip install numpy scipy matplotlib pillow
 python src/structures.py
 ```
 
-以下写法指定全部输入与输出，参数取值与默认值一致。
+Use this equivalent command to specify the default paths explicitly.
 
 ```bash
 python src/structures.py --pdb data/calmodulin.pdb --ribbon assets/ribbon.png --out output/figures
 ```
 
-输出目录中，`cam` 是钙调蛋白的结构与距离，`conf` 是结构预测的误差与置信度。每幅图包含 PDF、SVG、600 dpi PNG 和 950 像素宽的预览 PNG。图幅为 6.08 × 4.80 英寸。PDF 和 SVG 保留矢量文字和统计图形，晶体结构投影及距离矩阵作为图像嵌入。
+In `output/figures/`, `cam` identifies the calmodulin structure and distance plots, and `conf` identifies the prediction error and confidence plots. Each figure measures 6.08 × 4.80 inches. The script exports a PDF, an SVG, a 600 dpi PNG and a 950-pixel-wide PNG preview. The PDF and SVG retain vector text and statistical graphics, with the crystal structure rendering and distance matrix embedded as raster images.
 
-脚本可自动寻找系统中文字体，也可在运行前将环境变量 `CJK_FONT` 指向已有的 Noto Sans CJK SC 字体文件。以下示例假设该字体文件放在项目根目录下的 `fonts` 文件夹。
+The script uses DejaVu Sans, which ships with Matplotlib. SVG viewers that substitute another font may change label widths and spacing.
 
-```bash
-export CJK_FONT="$PWD/fonts/NotoSansCJKsc-Regular.otf"
-```
+## Figure 1. Calmodulin geometry
 
-PowerShell 中使用下面的写法。
+The coordinates come from [PDB 1CLL](https://www.rcsb.org/structure/1CLL), described by [Chattopadhyaya et al. (1992)](https://doi.org/10.1016/0022-2836(92)90324-D). Use `--pdb` to point to a local copy of this entry in PDB format. The residue ranges, regions and expected counts are specific to 1CLL.
 
-```powershell
-$env:CJK_FONT = (Resolve-Path "fonts/NotoSansCJKsc-Regular.otf").Path
-```
+- **a. Crystal structure.** The script displays the transparent ribbon rendering in `assets/ribbon.png`.
+- **b. Distance matrix.** Each entry gives the Euclidean distance in ångströms (Å) between two Cα atoms. The matrix covers 144 residues in chain A, positions 4–147. White lines mark the boundaries of the central helix at residues 65 and 92.
+- **c. Distances within and between lobes.** Each distinct pair is counted once, excluding self-pairs. Residues 4–64 give 1,830 pairs within the N-terminal lobe, residues 93–147 give 1,485 within the C-terminal lobe, and 3,355 pairs span the two lobes. Their median distances are 15.8, 14.2 and 43.8 Å, respectively. The violin outlines use a Gaussian kernel with a bandwidth of 1 Å. Each curve is restricted to its observed range and scaled to the same maximum width. Dots mark medians and thick lines span the interquartile ranges.
+- **d. Sequence separation and spatial distance.** The histogram covers all 10,296 pairs, including those involving the central helix. Each bin spans three residue-number differences and 2 Å. Color encodes counts on a logarithmic scale. Among the 104 pairs separated by 40 sequence positions, distances range from approximately 6.83 to 50.74 Å.
 
-拉丁文字优先使用可用的 Arial、Liberation Sans 或 Arimo，缺少这些字体时使用 Matplotlib 自带的 DejaVu Sans。不同字体会改变字宽与行高。使用 SVG 时，查看器所用的字体也会影响文字显示。
+## Figure 2. Published prediction errors and confidence scores
 
-## 图 1 的坐标与计数
+The `conf` function in `structures.py` plots published summary statistics directly. It requires no model downloads or prediction runs.
 
-结构取自 [PDB 1CLL](https://www.rcsb.org/structure/1CLL)，原始研究见 [Chattopadhyaya 等，1992](https://doi.org/10.1016/0022-2836(92)90324-D)。`--pdb` 指定该条目的 PDB 格式文件。图中区域划分、坐标范围和预期计数均针对 1CLL。
+- **a. Domain accuracy.** [Jumper et al. (2021), Figure 1a](https://doi.org/10.1038/s41586-021-03819-2) report the Cα root mean square deviation at 95% residue coverage for 87 CASP14 domains. Points mark the medians. Error bars show the authors' 95% confidence intervals from 10,000 bootstrap resamples.
+- **b. Residues by confidence level.** [Tunyasuvunakool et al. (2021)](https://doi.org/10.1038/s41586-021-03828-1) report confident or very confident predictions for 58% of human proteome residues, including 36% of all residues in the highest confidence group. The rounded values imply shares of 36%, 22% and 42% for the three groups in descending confidence order. For the crystal structure sample, [Terwilliger et al. (2024)](https://doi.org/10.1038/s41592-023-02087-4) report four shares of 86%, 10%, 2% and 2%. Combining the two middle groups gives 86%, 12% and 2%.
+- **c and d. Residue errors.** Table 1 of Terwilliger et al. supplies the median coordinate deviation (c) and the fraction of residues with a deviation above 2 Å (d) in each local confidence group.
 
-- **a** 使用 `assets/ribbon.png` 中保留透明通道的晶体结构投影。
-- **b** 取 A 链第 4 至 147 位共 144 个残基的 α 碳坐标，计算每对位置的欧氏距离，单位为埃。白线标出第 65 至 92 位中央螺旋的两端。
-- **c** 排除自身配对，每对只统计一次。第 4 至 64 位内部、第 93 至 147 位内部及这两个区域之间依次含 1830、1485、3355 对，距离中位数为 15.8、14.2、43.8 Å。轮廓采用带宽为 1 Å 的高斯核密度估计，截取到实际观测范围，每组分别归一至相同最大宽度。圆点和粗线标出中位数与四分位区间。
-- **d** 包括中央螺旋在内的全部 10 296 对残基，按编号差每 3 个间隔和空间距离每 2 Å 分箱。色标表示频数，使用对数刻度。编号差为 40 的 104 对残基距离约为 6.83 至 50.74 Å。
+## Optional ribbon rendering
 
-## 图 2 的文献数据
-
-`structures.py` 的 `conf` 函数使用已发表的汇总值。脚本直接绘制这些结果，无需下载模型或运行结构预测。
-
-- **a** [Jumper 等，2021，图 1a](https://doi.org/10.1038/s41586-021-03819-2) 报告了 CASP14 的 87 个结构域在 95% 残基覆盖率下的主链 α 碳均方根偏差。图中点和误差线分别为中位数及原文以 1 万次重抽样估计的 95% 置信区间。
-- **b** [Tunyasuvunakool 等，2021](https://doi.org/10.1038/s41586-021-03828-1) 报告的人类蛋白质组高置信度及以上占比为 58%，其中极高置信度占全部残基的 36%。按原文取整结果，三段分别为 36%、22%、42%。[Terwilliger 等，2024](https://doi.org/10.1038/s41592-023-02087-4) 的晶体结构样本中各段占比为 86%、10%、2%、2%，将中间两段合并后为 86%、12%、2%。
-- **c、d** 取自 Terwilliger 等表 1。按局部置信度分组后，分别绘制残基坐标偏差的中位数及各组偏差超过 2 Å 的比例。
-
-## 可选的晶体结构重绘
-
-仅在需要重绘面板 a 时使用 `ribbon.py`。在能导入 `pymol2` 的 PyMOL 环境中运行第一条命令，再回到常规绘图环境运行第二条命令。原始素材会保留在 `assets` 中。
+To regenerate Figure 1a, run the first command in a PyMOL environment that provides `pymol2`. Run the second in the standard plotting environment. The bundled image in `assets/` remains unchanged.
 
 ```bash
 python src/ribbon.py --pdb data/calmodulin.pdb --out output/figures/ribbon.png
 python src/structures.py --ribbon output/figures/ribbon.png
 ```
 
-重绘输出为 2900 × 1730 像素的透明背景 PNG。PyMOL 版本与渲染环境可能影响像素细节。数值面板始终从原始坐标与论文报告的统计数据生成。
+The transparent PNG measures 2,900 × 1,730 pixels. Its appearance may vary with the PyMOL version and rendering environment. The numerical panels always use the original coordinates and published statistics.

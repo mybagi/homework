@@ -1,16 +1,15 @@
-"""复现单细胞零样本评估的四组对照图。
+"""Reproduce Figure 4 on zero-shot evaluation of single-cell models.
 
-数据来自 Kedzierska et al. (2025), doi:10.1186/s13059-025-03574-x,
-补充表 S1 与 S6。展示全量细胞的得分，不混入 10% 子样本的均值或区间。
-输入默认为项目目录的 data/scores.xlsx。可用 --data 和 --out 改写路径。
+Kedzierska et al. (2025), doi:10.1186/s13059-025-03574-x, Tables S1 and S6.
+All scores use the full cell sets. The 10% subsample results are excluded.
+Use --data to specify the workbook and --out to set the figure directory.
 """
 import argparse
-import os
 from pathlib import Path
 
 import matplotlib as mpl
 mpl.use("Agg")
-from matplotlib import font_manager, pyplot as plt
+import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Rectangle
 import numpy as np
@@ -29,13 +28,13 @@ BLUE, TEAL, ORANGE, PURPLE = "#17639A", "#008577", "#CB5D2A", "#705AA3"
 GUIDE = "#D8E1E6"
 SETS = ("Pancreas (16k)", "PBMC (12k)", "PBMC (95k)",
         "Immune (330k)", "Tabula Sapiens (483k)")
-NAMES = ("胰腺", "外周血 Ⅰ", "外周血 Ⅱ", "免疫组织", "多器官")
+NAMES = ("Pancreas", "PBMC 12k", "PBMC 95k", "Immune", "Multi-organ")
 MODELS = ("HVG", "Harmony", "scVI", "scGPT random", "scGPT kidney",
           "scGPT blood", "scGPT human", "Geneformer")
 
 
 def read_scores(path):
-    """按模型名、指标和数据名称索引，跳过 8k 胰腺子集以免重复计算。"""
+    """Index full sets by model, metric and dataset. Omit the nested 8k pancreas subset."""
     book = load_workbook(path, read_only=True, data_only=True)
     try:
         rows = list(book["TableS6"].values)
@@ -49,20 +48,12 @@ def read_scores(path):
         if row[1] in SETS and metric in ("AvgBIO", "Average batch"):
             scores[metric, row[1]] = np.array([row[col] for col in columns], float)
     bio = np.stack([scores["AvgBIO", data] for data in SETS])
-    # 外周血 II 只有一个批次。面板 d 选用正文讨论的多批次胰腺数据。
+    # PBMC 95k has a single batch. Panel d uses the multi-batch pancreas dataset.
     batch = scores["Average batch", SETS[0]]
     for x in (bio, batch):
         if not np.isfinite(x).all() or x.min() < 0 or x.max() > 1:
-            raise ValueError("表 S6 的全量细胞得分应介于 0 和 1 之间。")
+            raise ValueError("Full-set scores in Table S6 must lie between 0 and 1.")
     return bio, batch
-
-
-def font_options():
-    if __package__:
-        from .structures import fonts
-    else:
-        from structures import fonts
-    return fonts()
 
 
 def key(ax, items):
@@ -85,10 +76,10 @@ def matrix(ax, bio):
     cols = [0, 1, 2, 6, 7]
     data = bio[:, cols]
     ax.set_xlim(-.5, 4.5)
-    ax.set_xticks(range(5), ["高变基因", "\nHarmony", "scVI", "\nscGPT", "Geneformer"])
+    ax.set_xticks(range(5), ["HVG", "\nHarmony", "scVI", "\nscGPT", "Geneformer"])
     ax.tick_params(axis="x", length=0, pad=4, labelsize=7.8)
     ax.spines.bottom.set_visible(False)
-    ax.text(.5, 1.10, "综合得分（AvgBIO）", transform=ax.transAxes,
+    ax.text(.5, 1.10, "Mean score (AvgBIO)", transform=ax.transAxes,
             fontsize=8.2, ha="center", va="center")
     cmap = LinearSegmentedColormap.from_list(
         "retention", ["#F5FAFC", "#D8EEF0", "#A9DCD8", "#72BECB", "#539AC5"])
@@ -101,9 +92,9 @@ def matrix(ax, bio):
 
 def contrasts(ax, bio):
     rows_axis(ax)
-    ax.set(xticks=[-.2, 0, .2, .4, .6], xlim=(-.446, .76),
-           xlabel="人体通用版得分 − 对照得分")
-    key(ax, [(.094, "高变基因", ORANGE, "D"), (.546, "随机初始化", BLUE, "o")])
+    ax.set(xticks=[-.2, 0, .2, .4, .6], xlim=(-.54, .86),
+           xlabel="ΔAvgBIO (scGPT − baseline)")
+    key(ax, [(.085, "HVG", ORANGE, "D"), (.407, "Random weights", BLUE, "o")])
     ax.axvline(0, color="#7D8A92", lw=.8, ls=(0, (3, 2)))
     for col, dy, color, marker in [(0, -.16, ORANGE, "D"), (3, .16, BLUE, "o")]:
         delta = bio[:, 6] - bio[:, col]
@@ -120,9 +111,9 @@ def contrasts(ax, bio):
 def pretrained(ax, bio):
     rows_axis(ax)
     ax.set(xlim=(.25, .85), xticks=np.arange(.3, .81, .1),
-           xlabel="细胞类型保留综合得分")
-    key(ax, [(.043, "肾脏", TEAL, "^"), (.317, "血液", PURPLE, "s"),
-             (.606, "人体通用", BLUE, "o")])
+           xlabel="Cell-type preservation (AvgBIO)")
+    key(ax, [(.028, "Kidney", TEAL, "^"), (.374, "Blood", PURPLE, "s"),
+             (.679, "Human", BLUE, "o")])
     ax.grid(axis="x", lw=.6, color=GUIDE, zorder=0)
     ax.set_axisbelow(True)
     for col, dy, color, marker in [(4, -.22, TEAL, "^"), (5, 0, PURPLE, "s"),
@@ -134,14 +125,14 @@ def pretrained(ax, bio):
 def pancreas(ax, bio, batch):
     ax.set(xlim=(.1, .92), xticks=[.2, .4, .6, .8],
            ylim=(.2, 1.02), yticks=[.2, .4, .6, .8, 1],
-           xlabel="细胞类型保留综合得分", ylabel="批次综合得分")
-    ax.text(.5, 1.10, "胰腺数据（约 1.6 万个细胞）", transform=ax.transAxes,
+           xlabel="Cell-type preservation (AvgBIO)", ylabel="Batch integration score")
+    ax.text(.5, 1.10, "Pancreas (≈16,000 cells)", transform=ax.transAxes,
             fontsize=8.2, ha="center", va="center")
     ax.set_axisbelow(True)
     for j, name, dx, dy, align, color, marker in (
-        (3, "随机初始化", 6, 0, "left", "#68777E", "s"),
+        (3, "Random weights", 6, 0, "left", "#68777E", "s"),
         (1, "Harmony", 0, -10, "center", "#68777E", "v"),
-        (0, "高变基因", -6, 0, "right", ORANGE, "D"),
+        (0, "HVG", -6, 0, "right", ORANGE, "D"),
         (2, "scVI", -6, 5, "right", "#68777E", "^"),
         (6, "scGPT", 6, 3, "left", BLUE, "o"),
         (7, "Geneformer", 6, 0, "left", "#68777E", "P"),
@@ -154,10 +145,10 @@ def pancreas(ax, bio, batch):
 
 def draw(data=BASE/"data/scores.xlsx", out=BASE/"output/figures"):
     bio, batch = read_scores(data)
-    latin, cjk = font_options()
     out = Path(out)
     out.mkdir(exist_ok=True, parents=True)
-    settings = {"font.family": [latin, cjk], "font.size": 8.2, "pdf.fonttype": 42,
+    settings = {"font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans"],
+                "font.size": 8.2, "pdf.fonttype": 42,
                 "svg.fonttype": "none", "axes.labelsize": 8.3, "axes.labelpad": 4,
                 "axes.spines.top": False, "axes.spines.right": False,
                 "axes.linewidth": .7, "axes.edgecolor": "#52636D",
@@ -168,14 +159,14 @@ def draw(data=BASE/"data/scores.xlsx", out=BASE/"output/figures"):
                 "axes.labelcolor": "black", "xtick.color": "black", "ytick.color": "black"}
     with mpl.rc_context(settings):
         fig, axes = plt.subplots(2, 2, figsize=(6.08, 4.89), dpi=600)
-        fig.subplots_adjust(left=.103, right=.978, top=.875, bottom=.099,
-                            wspace=.346, hspace=.709)
-        titles = ("细胞类型保留得分", "scGPT 相对两种对照的差值",
-                  "三种 scGPT 预训练版本", "细胞类型保留与批次整合")
+        fig.subplots_adjust(left=.136, right=.978, top=.875, bottom=.099,
+                            wspace=.50, hspace=.709)
+        titles = ("Cell-type preservation", "scGPT versus two baselines",
+                  "scGPT pretraining datasets", "Cell types and batch integration")
         for idx, (letter, title) in enumerate(zip("abcd", titles)):
             x = .010 + .507 * (idx % 2)
             y = .965 - .489 * (idx // 2)
-            fig.text(x, y, letter, fontfamily=latin, fontsize=11, weight="bold", va="center")
+            fig.text(x, y, letter, fontsize=11, weight="bold", va="center")
             fig.text(x+.042, y, title, fontsize=9, weight="bold", va="center")
         matrix(axes[0, 0], bio)
         contrasts(axes[0, 1], bio)
